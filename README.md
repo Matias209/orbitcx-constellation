@@ -5,6 +5,8 @@
 
 **[Ver la demo en vivo](https://matias209.github.io/orbitcx-constellation/)**
 
+![Captura de el ranking de Constellation](docs/captura.webp)
+
 ---
 
 ## El problema
