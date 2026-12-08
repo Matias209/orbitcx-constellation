@@ -17,7 +17,7 @@
 const CONSTELLATION = {
 
   empresa: 'Big Tower',
-  version: '1.0.0',
+  version: '2.0.0',
 
   /* ---------- Los cinco componentes (suman 100) ---------- */
   componentes: [
@@ -63,7 +63,7 @@ const CONSTELLATION = {
       ]
     },
     {
-      id: 'ventas', nombre: 'Ventas y retenciones', max: 15, color: 'var(--ox-brand-2)', fuente: 'Carga del supervisor',
+      id: 'ventas', nombre: 'Ventas y retenciones', max: 15, color: 'var(--ox-gold)', fuente: 'Carga del supervisor',
       explicacion: 'Ventas cerradas más bajas retenidas. Quien gestionó toda su lista suma 5 puntos más (tope 15).',
       mayorEsMejor: true,
       bonusListaCompleta: 5,
@@ -80,7 +80,7 @@ const CONSTELLATION = {
       id: 'tmo', nombre: 'TMO', max: 10, color: 'var(--ox-constellation)', fuente: 'Mission Control',
       explicacion: 'Tiempo medio de operación. Objetivo: 2:45. Pesa poco a propósito: es higiene, no rendimiento.',
       mayorEsMejor: false,
-      alertaMenorA: 90, // un TMO menor a 1:30 se marca con ⚠️, pero no resta
+      alertaMenorA: 90, // un TMO menor a 1:30 se marca con una alerta, pero no resta
       tramos: [
         { hasta: 165, puntos: 10, texto: '2:45 o menos' },
         { hasta: 180, puntos: 8,  texto: '2:46 – 3:00' },
@@ -93,13 +93,13 @@ const CONSTELLATION = {
 
   /* ---------- Niveles según el puntaje total ---------- */
   niveles: [
-    { desde: 100, nombre: 'Big Bang',      icon: '💥' },
-    { desde: 90,  nombre: 'Supernova',     icon: '🌟' },
-    { desde: 85,  nombre: 'Supergigante',  icon: '☀️' },
-    { desde: 80,  nombre: 'Gigante azul',  icon: '🔵' },
-    { desde: 75,  nombre: 'Estrella',      icon: '⭐' },
-    { desde: 65,  nombre: 'Estrella fugaz', icon: '💫' },
-    { desde: 0,   nombre: 'Polvo estelar', icon: '✨' }
+    { desde: 100, nombre: 'Big Bang' },
+    { desde: 90,  nombre: 'Supernova' },
+    { desde: 85,  nombre: 'Supergigante' },
+    { desde: 80,  nombre: 'Gigante azul' },
+    { desde: 75,  nombre: 'Estrella' },
+    { desde: 65,  nombre: 'Estrella fugaz' },
+    { desde: 0,   nombre: 'Polvo estelar' }
   ],
 
   /* ---------- Semáforo del total ---------- */

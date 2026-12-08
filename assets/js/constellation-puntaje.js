@@ -132,7 +132,7 @@ function calcularComponente(componente, datos) {
       const bonus = datos.listaCompleta ? componente.bonusListaCompleta : 0;
       const puntos = Math.min(componente.max, puntosSegunTramos(cerradas, componente) + bonus);
       return { valor: cerradas, puntos,
-        detalle: `${datos.ventas} ventas + ${datos.retenciones} retenciones${bonus ? ` · lista completa (+${bonus})` : ''}` };
+        detalle: `${datos.ventas} ventas + ${datos.retenciones} retenciones${bonus ? `, lista completa (+${bonus})` : ''}` };
     }
 
     case 'tmo':

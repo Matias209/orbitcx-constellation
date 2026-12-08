@@ -9,8 +9,11 @@
    3. Las cuentas del puntaje están en constellation-puntaje.js;
       acá solo se arma la pantalla y se conectan los clics.
 
+   Las piezas de pantalla (tarjetas, tablas, barras) vienen de
+   orbitcx-ui/v2. Ver orbitcx-ui/patrones.html.
+
    Orden del archivo:
-     1. Utilidades de pantalla (bloques, constelación)
+     1. Utilidades de pantalla (barras, constelación)
      2. Lista de páginas (arma el menú)
      3. Ranking
      4. Ficha del agente
@@ -25,6 +28,7 @@
    ========================================================= */
 
 const esc = OrbitCX.esc;
+const icono = OrbitCX.icono;
 const contenido = () => document.getElementById('contenido');
 const parametrosUrl = () => new URLSearchParams(location.search);
 
@@ -41,12 +45,9 @@ function nombreDelMes(cualMes) {
   return nombre.charAt(0).toUpperCase() + nombre.slice(1);
 }
 
-/* Barra de 10 bloques, como en un videojuego. */
-function bloques(puntos, maximo, color) {
-  const encendidos = Math.round((puntos / maximo) * 10);
-  let html = '<span class="cs-bloques" aria-hidden="true">';
-  for (let i = 0; i < 10; i++) html += `<i style="${i < encendidos ? `background:${color}` : ''}"></i>`;
-  return `${html}</span>`;
+/* Barra fina con los puntos de un componente. */
+function barraPuntos(puntos, maximo, color) {
+  return `<div class="ox-bar" style="--w: ${(puntos / maximo) * 100}%; --c: ${color}"><i></i></div>`;
 }
 
 /* Posición de cada estrella dentro del dibujo (viewBox 200 x 130). */
@@ -60,8 +61,9 @@ const POSICIONES = {
 /* Qué estrellas se unen con una línea. */
 const LINEAS = [['tickets', 'atencion'], ['atencion', 'calidad'], ['calidad', 'ventas'], ['calidad', 'tmo']];
 
-/* Dibuja la constelación de un agente: cada estrella es un
-   componente del puntaje y brilla más cuanto más puntos tiene. */
+/* Dibuja la constelación de un agente, como un mapa estelar:
+   cada estrella es un componente del puntaje, es más grande y
+   brilla más cuantos más puntos tiene. */
 function constelacion(puntaje, { etiquetas = false, clase = '' } = {}) {
   const lineas = LINEAS.map(([a, b]) =>
     `<line x1="${POSICIONES[a].x}" y1="${POSICIONES[a].y}" x2="${POSICIONES[b].x}" y2="${POSICIONES[b].y}"/>`).join('');
@@ -69,13 +71,14 @@ function constelacion(puntaje, { etiquetas = false, clase = '' } = {}) {
   const estrellas = puntaje.componentes.map(({ componente, puntos }) => {
     const brillo = puntos / componente.max; // de 0 a 1
     const { x, y } = POSICIONES[componente.id];
-    const radio = 2.5 + brillo * 6;
+    const radio = 1.6 + brillo * 2.6;
     return `
-      <g style="color:${componente.color}">
+      <g style="color: ${componente.color}">
         <title>${esc(componente.nombre)}: ${puntos} de ${componente.max}</title>
-        <circle cx="${x}" cy="${y}" r="${radio * 2.4}" fill="currentColor" opacity="${0.08 + brillo * 0.25}"/>
-        <circle cx="${x}" cy="${y}" r="${radio}" fill="currentColor" opacity="${0.35 + brillo * 0.65}"/>
-        ${etiquetas ? `<text x="${x}" y="${y + radio + 12}" text-anchor="middle">${esc(componente.nombre)}</text>` : ''}
+        <circle cx="${x}" cy="${y}" r="${(radio * 3.2).toFixed(1)}" fill="currentColor" opacity="${(0.04 + brillo * 0.12).toFixed(2)}"/>
+        <circle cx="${x}" cy="${y}" r="${radio.toFixed(1)}" fill="currentColor" opacity="${(0.45 + brillo * 0.55).toFixed(2)}"/>
+        <circle cx="${x}" cy="${y}" r="${(radio * 0.4).toFixed(1)}" fill="#fff" opacity="${(0.3 + brillo * 0.6).toFixed(2)}"/>
+        ${etiquetas ? `<text x="${x}" y="${(y + radio + 13).toFixed(1)}" text-anchor="middle">${esc(componente.nombre)}</text>` : ''}
       </g>`;
   }).join('');
 
@@ -83,8 +86,9 @@ function constelacion(puntaje, { etiquetas = false, clase = '' } = {}) {
     <g class="cs-lineas">${lineas}</g>${estrellas}</svg>`;
 }
 
-function badgeNivel(nivel) {
-  return `<span class="cs-nivel">${nivel.icon} ${esc(nivel.nombre)}</span>`;
+/* Nivel del agente (ej: "Supernova"), con el color del semáforo. */
+function etiquetaNivel(puntaje) {
+  return `<span class="cs-nivel" style="--c: ${puntaje.color}">${esc(puntaje.nivel.nombre)}</span>`;
 }
 
 function linkFicha(idAgente, cualMes) {
@@ -92,53 +96,53 @@ function linkFicha(idAgente, cualMes) {
 }
 
 async function copiar(texto, boton) {
-  const original = boton.textContent;
+  const original = boton.innerHTML;
   try {
     await navigator.clipboard.writeText(texto);
-    boton.textContent = '✓ Copiado';
+    boton.textContent = 'Copiado';
   } catch (error) {
     boton.textContent = 'No se pudo copiar';
   }
-  setTimeout(() => { boton.textContent = original; }, 1600);
+  setTimeout(() => { boton.innerHTML = original; }, 1600);
 }
 
 
 /* =========================================================
    2. LISTA DE PÁGINAS
+   icon: nombre de un ícono de orbitcx-ui (ver OrbitCX.iconos)
    ========================================================= */
 
 const PAGINAS = [
-  { id: 'ranking', archivo: 'index.html',  icon: '🏆', titulo: 'Ranking',       enMenu: true },
-  { id: 'carga',   archivo: 'carga.html',  icon: '📥', titulo: 'Cargar datos',  enMenu: true },
-  { id: 'reglas',  archivo: 'reglas.html', icon: '📏', titulo: 'Reglas',        enMenu: true },
-  { id: 'agente',  archivo: 'agente.html', icon: '⭐', titulo: 'Ficha',         enMenu: false }
+  { id: 'ranking', archivo: 'index.html',  icon: 'trofeo',   titulo: 'Ranking',      enMenu: true },
+  { id: 'carga',   archivo: 'carga.html',  icon: 'subir',    titulo: 'Cargar datos', enMenu: true },
+  { id: 'reglas',  archivo: 'reglas.html', icon: 'reglas',   titulo: 'Reglas',       enMenu: true },
+  { id: 'agente',  archivo: 'agente.html', icon: 'estrella', titulo: 'Ficha',        enMenu: false }
 ];
 
 function armarMenu() {
   OrbitCX.shell({
     module: 'constellation',
     title: 'Constellation',
-    org: `${CONSTELLATION.empresa} · Rendimiento del equipo`,
+    org: `${CONSTELLATION.empresa}, rendimiento del equipo`,
     nav: PAGINAS.filter(p => p.enMenu).map(p => ({ icon: p.icon, label: p.titulo, href: p.archivo }))
   });
 }
 
 function armarEncabezado(titulo, bajada, acciones = '') {
   document.getElementById('encabezado').innerHTML = `
+    <button class="ox-btn ox-btn-secondary ox-menu-btn" type="button" data-ox-menu>${icono('menu')}Menú</button>
     <div class="ox-page-head">
       <div>
-        <button class="ox-btn ox-btn-secondary ox-menu-btn" type="button" data-ox-menu>☰ Menú</button>
-        <div class="ox-eyebrow">Constellation · Rendimiento</div>
         <h1>${esc(titulo)}</h1>
         <p>${esc(bajada)}</p>
       </div>
-      <div class="ox-row">${acciones}</div>
+      ${acciones ? `<div class="ox-row">${acciones}</div>` : ''}
     </div>`;
 }
 
 function pestaniasDeMes(cualMes, pagina) {
   return `
-    <div class="ox-tabs">
+    <div class="ox-tabs" style="justify-self: start">
       <a class="ox-tab ${cualMes === 'actual' ? 'is-active' : ''}" href="${pagina}">${esc(nombreDelMes('actual'))} (en curso)</a>
       <a class="ox-tab ${cualMes === 'anterior' ? 'is-active' : ''}" href="${pagina}${pagina.includes('?') ? '&' : '?'}mes=anterior">${esc(nombreDelMes('anterior'))}</a>
     </div>`;
@@ -149,13 +153,11 @@ function pestaniasDeMes(cualMes, pagina) {
    3. RANKING
    ========================================================= */
 
-const MEDALLAS = ['🥇', '🥈', '🥉'];
-
 function paginaRanking() {
   const cualMes = mesElegido();
   const ranking = armarRanking(cualMes);
   armarEncabezado('Ranking', `Cada agente es una estrella: su brillo sale de sus resultados de ${nombreDelMes(cualMes).toLowerCase()}.`,
-    '<button class="ox-btn ox-btn-secondary" type="button" id="copiarMensaje">💬 Copiar mensaje para el equipo</button>');
+    `<button class="ox-btn ox-btn-secondary" type="button" id="copiarMensaje">${icono('copiar')}Copiar mensaje para el equipo</button>`);
 
   return `
     ${pestaniasDeMes(cualMes, 'index.html')}
@@ -163,46 +165,49 @@ function paginaRanking() {
     <div class="cs-podio">
       ${ranking.slice(0, 3).map(({ agente, puntaje }, i) => `
         <a class="ox-card cs-podio-lugar cs-lugar-${i + 1}" href="${linkFicha(agente.id, cualMes)}">
-          <span class="cs-medalla">${MEDALLAS[i]}</span>
+          <span class="cs-puesto">Puesto ${i + 1}</span>
           ${constelacion(puntaje)}
-          <b>${esc(agente.nombre)}</b>
-          <span class="cs-total" style="color:${puntaje.color}">${puntaje.total}<small> pts</small></span>
-          ${badgeNivel(puntaje.nivel)}
+          <b class="cs-nombre">${esc(agente.nombre)}</b>
+          <span class="cs-total">${puntaje.total}<small> puntos</small></span>
+          ${etiquetaNivel(puntaje)}
         </a>`).join('')}
     </div>
 
     <div class="ox-table-wrap">
       <table class="ox-table cs-tabla">
-        <thead><tr><th>#</th><th>Agente</th>
-          ${CONSTELLATION.componentes.map(c => `<th>${esc(c.nombre)} <span class="ox-muted">/${c.max}</span></th>`).join('')}
+        <thead><tr><th>Puesto</th><th>Agente</th>
+          ${CONSTELLATION.componentes.map(c => `<th>${esc(c.nombre)} <span class="cs-maximo">de ${c.max}</span></th>`).join('')}
           <th>Total</th><th>Nivel</th></tr></thead>
         <tbody>
           ${ranking.map(({ agente, puntaje }, i) => `
             <tr>
-              <td class="ox-mono">${i + 1}</td>
-              <td><a class="cs-agente" href="${linkFicha(agente.id, cualMes)}">${constelacion(puntaje, { clase: 'is-mini' })}<b>${esc(agente.nombre)}</b></a></td>
-              ${puntaje.componentes.map(({ componente, puntos }) => `
-                <td>${bloques(puntos, componente.max, componente.color)}<small class="ox-mono">${puntos}${componente.id === 'tmo' && puntaje.alertas.length ? ' ⚠️' : ''}</small></td>`).join('')}
-              <td><b class="cs-total-tabla" style="color:${puntaje.color}">${puntaje.total}</b></td>
-              <td>${badgeNivel(puntaje.nivel)}</td>
+              <td class="ox-muted">${i + 1}</td>
+              <td><a class="cs-agente" href="${linkFicha(agente.id, cualMes)}">${constelacion(puntaje, { clase: 'is-mini' })}${esc(agente.nombre)}</a></td>
+              ${puntaje.componentes.map(({ componente, puntos }) => {
+                const alerta = componente.id === 'tmo' && puntaje.alertas.length;
+                return `<td><div class="cs-celda">${barraPuntos(puntos, componente.max, componente.color)}<span>${puntos}${alerta ? `<span class="cs-alerta-icono" title="TMO menor a 1:30">${icono('alerta')}</span>` : ''}</span></div></td>`;
+              }).join('')}
+              <td><b class="cs-total-tabla">${puntaje.total}</b></td>
+              <td>${etiquetaNivel(puntaje)}</td>
             </tr>`).join('')}
         </tbody>
       </table>
     </div>
-    <p class="ox-muted cs-nota">Tocá un agente para ver su ficha. ⚠️ = TMO menor a 1:30 (solo alerta, no resta puntos).
-      Semáforo del total: verde desde ${CONSTELLATION.semaforo.verde}, amarillo desde ${CONSTELLATION.semaforo.amarillo}.</p>`;
+    <p class="cs-nota">Toque un agente para ver su ficha. El ícono de alerta marca un TMO menor a 1:30: solo avisa, no resta puntos.
+      Color del nivel: verde desde ${CONSTELLATION.semaforo.verde} puntos, ámbar desde ${CONSTELLATION.semaforo.amarillo} y rojo por debajo.</p>`;
 }
 
-/* Texto del ranking listo para pegar en WhatsApp. */
+/* Texto del ranking listo para pegar en el grupo del equipo. */
 function mensajeParaElEquipo(cualMes) {
+  const MEDALLAS = ['🥇', '🥈', '🥉'];
   const filas = armarRanking(cualMes).map(({ agente, puntaje }, i) =>
-    `${MEDALLAS[i] || `${i + 1}.`} ${agente.nombre} — ${puntaje.total} pts · ${puntaje.nivel.nombre} ${puntaje.nivel.icon}`);
-  return `🌌 *Constellation · Ranking de ${nombreDelMes(cualMes)}*\n\n${filas.join('\n')}\n\n¡Gracias equipo, a seguir brillando! 🚀`;
+    `${MEDALLAS[i] || `${i + 1}.`} ${agente.nombre}: ${puntaje.total} puntos (${puntaje.nivel.nombre})`);
+  return `*Constellation: ranking de ${nombreDelMes(cualMes)}*\n\n${filas.join('\n')}\n\n¡Gracias, equipo!`;
 }
 
 function activarRanking() {
   document.getElementById('copiarMensaje').addEventListener('click', evento =>
-    copiar(mensajeParaElEquipo(mesElegido()), evento.target));
+    copiar(mensajeParaElEquipo(mesElegido()), evento.currentTarget));
 }
 
 
@@ -216,19 +221,19 @@ function paginaAgente() {
   const agente = agentePorId(idAgente);
 
   if (!agente) {
-    armarEncabezado('Agente no encontrado', 'Revisá el link o volvé al ranking.');
-    return '<a class="ox-btn ox-btn-secondary" href="index.html">← Volver al ranking</a>';
+    armarEncabezado('Agente no encontrado', 'Revise el link o vuelva al ranking.');
+    return `<a class="ox-btn ox-btn-secondary" href="index.html" style="justify-self: start">${icono('anterior')}Volver al ranking</a>`;
   }
 
   const ranking = armarRanking(cualMes);
   const puesto = ranking.findIndex(fila => fila.agente.id === idAgente) + 1;
   const { puntaje } = ranking[puesto - 1];
-  armarEncabezado(agente.nombre, `Puesto ${puesto} de ${ranking.length} · ${nombreDelMes(cualMes)}${cualMes === 'actual' ? ' (en curso)' : ''}`,
-    `<a class="ox-btn ox-btn-secondary" href="index.html${cualMes === 'anterior' ? '?mes=anterior' : ''}">← Ranking</a>`);
+  armarEncabezado(agente.nombre, `Puesto ${puesto} de ${ranking.length} en ${nombreDelMes(cualMes).toLowerCase()}${cualMes === 'actual' ? ', mes en curso' : ''}.`,
+    `<a class="ox-btn ox-btn-secondary" href="index.html${cualMes === 'anterior' ? '?mes=anterior' : ''}">${icono('anterior')}Ranking</a>`);
 
   // Evolución: las 4 semanas de ejemplo + el puntaje de ahora
   const semanas = CONSTELLATION.evolucion[idAgente] || [];
-  const evolucion = cualMes === 'actual' ? [...semanas.map((total, i) => ({ etiqueta: `Sem ${i + 1}`, total })), { etiqueta: 'Ahora', total: puntaje.total }] : [];
+  const evolucion = cualMes === 'actual' ? [...semanas.map((total, i) => ({ etiqueta: `Semana ${i + 1}`, total })), { etiqueta: 'Ahora', total: puntaje.total }] : [];
 
   return `
     ${pestaniasDeMes(cualMes, `agente.html?id=${encodeURIComponent(idAgente)}`)}
@@ -236,20 +241,20 @@ function paginaAgente() {
     <div class="cs-ficha">
       <section class="ox-card cs-ficha-estrella">
         ${constelacion(puntaje, { etiquetas: true, clase: 'is-grande' })}
-        <div class="cs-total" style="color:${puntaje.color}">${puntaje.total}<small> / 100</small></div>
-        ${badgeNivel(puntaje.nivel)}
-        ${puntaje.alertas.map(alerta => `<div class="cs-alerta">⚠️ ${esc(alerta)}</div>`).join('')}
+        <div class="cs-total">${puntaje.total}<small> de 100</small></div>
+        ${etiquetaNivel(puntaje)}
+        ${puntaje.alertas.length ? `<ul class="ox-list cs-alertas">${puntaje.alertas.map(alerta => `<li class="ox-item" style="--c: var(--ox-warn)"><small>${esc(alerta)}</small></li>`).join('')}</ul>` : ''}
       </section>
 
-      <section class="ox-card">
+      <section class="ox-card is-solid">
         <div class="ox-card-head"><h3>De dónde sale cada punto</h3><a href="reglas.html">Ver reglas</a></div>
         <div class="cs-desglose">
           ${puntaje.componentes.map(({ componente, puntos, detalle }) => `
             <div class="cs-componente">
-              <div class="cs-componente-cabeza"><b>${esc(componente.nombre)}</b><span class="ox-chip">${esc(componente.fuente)}</span>
-                <span class="ox-mono cs-componente-puntos">${puntos} / ${componente.max}</span></div>
-              ${bloques(puntos, componente.max, componente.color)}
-              <small class="ox-muted">${esc(detalle)}</small>
+              <div class="cs-componente-cabeza"><i class="cs-punto" style="--c: ${componente.color}"></i><b>${esc(componente.nombre)}</b><span class="ox-chip">${esc(componente.fuente)}</span>
+                <span class="cs-componente-puntos">${puntos} de ${componente.max}</span></div>
+              ${barraPuntos(puntos, componente.max, componente.color)}
+              <small>${esc(detalle)}</small>
             </div>`).join('')}
         </div>
       </section>
@@ -261,8 +266,8 @@ function paginaAgente() {
         <div class="cs-evolucion">
           ${evolucion.map(punto => `
             <div class="cs-evolucion-columna">
-              <b class="ox-mono">${punto.total}</b>
-              <i style="height:${punto.total}%;background:${colorSegunTotal(punto.total)}"></i>
+              <b>${punto.total}</b>
+              <i style="height: ${punto.total}%; --c: ${colorSegunTotal(punto.total)}"></i>
               <small>${esc(punto.etiqueta)}</small>
             </div>`).join('')}
         </div>
@@ -279,31 +284,39 @@ function paginaAgente() {
 function paginaReglas() {
   armarEncabezado('Reglas', 'Cómo se calcula el puntaje. Total sobre 100 puntos.');
 
-  return `
-    <div class="cs-resumen-pesos">
-      ${CONSTELLATION.componentes.map(c => `<span style="--c:${c.color}"><b>${c.max}</b> ${esc(c.nombre)}</span>`).join('')}
-    </div>
+  // Una sola barra dividida según el peso de cada componente
+  const reparto = CONSTELLATION.componentes.map(c =>
+    `<i style="width: ${c.max}%; --c: ${c.color}" title="${esc(c.nombre)}: ${c.max} puntos"></i>`).join('');
+  const leyenda = CONSTELLATION.componentes.map(c =>
+    `<span><i class="cs-punto" style="--c: ${c.color}"></i>${esc(c.nombre)} <b>${c.max}</b></span>`).join('');
 
-    <div class="ox-grid" style="--min:280px">
+  return `
+    <section class="ox-card">
+      <div class="ox-card-head"><h3>Cuánto pesa cada parte</h3></div>
+      <div class="cs-reparto" aria-hidden="true">${reparto}</div>
+      <div class="cs-leyenda">${leyenda}</div>
+    </section>
+
+    <div class="ox-grid" style="--min: 280px">
       ${CONSTELLATION.componentes.map(componente => `
-        <section class="ox-card" style="border-top:3px solid ${componente.color}">
-          <div class="ox-card-head"><h3>${esc(componente.nombre)} (${componente.max})</h3><span class="ox-chip">${esc(componente.fuente)}</span></div>
-          <p class="ox-muted cs-nota">${esc(componente.explicacion)}</p>
-          <table class="ox-table">
-            <tbody>${componente.tramos.map(t => `<tr><td>${esc(t.texto)}</td><td class="ox-mono" style="text-align:right"><b>${t.puntos}</b></td></tr>`).join('')}</tbody>
+        <section class="ox-card is-solid">
+          <div class="ox-card-head"><h3><i class="cs-punto" style="--c: ${componente.color}"></i>${esc(componente.nombre)}</h3><span class="ox-chip">${componente.max} puntos</span></div>
+          <p class="cs-nota cs-explicacion">${esc(componente.explicacion)} Fuente: ${esc(componente.fuente)}.</p>
+          <table class="cs-tramos">
+            <tbody>${componente.tramos.map(t => `<tr><td>${esc(t.texto)}</td><td>${t.puntos}</td></tr>`).join('')}</tbody>
           </table>
         </section>`).join('')}
 
-      <section class="ox-card">
+      <section class="ox-card is-solid">
         <div class="ox-card-head"><h3>Niveles</h3></div>
-        <table class="ox-table">
+        <table class="cs-tramos">
           <tbody>${CONSTELLATION.niveles.map((nivel, i) => {
-            const hasta = i === 0 ? '' : ` – ${CONSTELLATION.niveles[i - 1].desde - 1}`;
-            return `<tr><td class="ox-mono">${nivel.desde}${hasta}</td><td>${badgeNivel(nivel)}</td></tr>`;
+            const hasta = i === 0 ? '' : ` a ${CONSTELLATION.niveles[i - 1].desde - 1}`;
+            return `<tr><td>${esc(nivel.nombre)}</td><td>${nivel.desde}${hasta}</td></tr>`;
           }).join('')}</tbody>
         </table>
-        <p class="ox-muted cs-nota">Semáforo del total: <b style="color:var(--ox-ok)">verde desde ${CONSTELLATION.semaforo.verde}</b>,
-          <b style="color:var(--ox-warn)">amarillo desde ${CONSTELLATION.semaforo.amarillo}</b>, rojo por debajo.</p>
+        <p class="cs-nota">Color del nivel: <span style="color: var(--ox-ok)">verde desde ${CONSTELLATION.semaforo.verde}</span>,
+          <span style="color: var(--ox-warn)">ámbar desde ${CONSTELLATION.semaforo.amarillo}</span> y <span style="color: var(--ox-danger)">rojo por debajo</span>.</p>
       </section>
     </div>`;
 }
@@ -320,9 +333,20 @@ const OPCIONES_CRITERIO = [
 ];
 
 function cuandoSeTrajo(fechaISO) {
-  if (!fechaISO) return 'Todavía no se trajo';
+  if (!fechaISO) return 'Todavía no se trajo.';
   const fecha = new Date(fechaISO);
-  return `Última vez: ${fecha.toLocaleDateString('es-UY')} ${fecha.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' })}`;
+  return `Última vez: ${fecha.toLocaleDateString('es-UY')} a las ${fecha.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' })}.`;
+}
+
+/* Tarjeta de un módulo de la suite del que se traen datos. */
+function tarjetaFuente({ nombre, nombreIcono, color, disponible, texto, textoFaltante, fecha, idBoton }) {
+  return `
+    <section class="ox-card cs-fuente">
+      <div class="ox-card-head"><h3><span class="cs-fuente-icono" style="--c: ${color}">${icono(nombreIcono)}</span>${esc(nombre)}</h3></div>
+      <p class="cs-nota">${esc(disponible ? texto : textoFaltante)}</p>
+      <small class="ox-muted">${esc(cuandoSeTrajo(fecha))}</small>
+      <button class="ox-btn ox-btn-secondary" type="button" id="${idBoton}" ${disponible ? '' : 'disabled'}>${icono('descargar')}Traer de ${esc(nombre)}</button>
+    </section>`;
 }
 
 function paginaCarga() {
@@ -333,29 +357,22 @@ function paginaCarga() {
   return `
     <div id="avisoCarga"></div>
 
-    <div class="ox-grid" style="--min:300px">
-      <section class="ox-card cs-fuente" style="--c:var(--ox-comet)">
-        <div class="ox-card-head"><h3><svg class="ox-planet"><use href="#p-comet"/></svg> Comet</h3></div>
-        <p class="ox-muted cs-nota">${hayComet()
-          ? `${ticketsDeComet().total} tickets resueltos en los últimos 30 días. Se suman a los del resto del mes.`
-          : 'No se encontró Comet: la carpeta orbitcx-comet tiene que estar al lado de esta.'}</p>
-        <small class="ox-muted">${cuandoSeTrajo(mes.traidoDeComet)}</small>
-        <button class="ox-btn ox-btn-secondary" type="button" id="traerComet" ${hayComet() ? '' : 'disabled'}>Traer de Comet</button>
-      </section>
-
-      <section class="ox-card cs-fuente" style="--c:var(--ox-mission)">
-        <div class="ox-card-head"><h3><svg class="ox-planet"><use href="#p-mission"/></svg> Mission Control</h3></div>
-        <p class="ox-muted cs-nota">${hayMissionControl()
-          ? '% de atención y TMO del mes, del ranking de Llamadas.'
-          : 'No se encontró Mission Control: la carpeta orbitcx-mission-control tiene que estar al lado de esta.'}</p>
-        <small class="ox-muted">${cuandoSeTrajo(mes.traidoDeMission)}</small>
-        <button class="ox-btn ox-btn-secondary" type="button" id="traerMission" ${hayMissionControl() ? '' : 'disabled'}>Traer de Mission Control</button>
-      </section>
+    <div class="ox-grid" style="--min: 300px">
+      ${tarjetaFuente({
+        nombre: 'Comet', nombreIcono: 'ticket', color: 'var(--ox-comet)', disponible: hayComet(), idBoton: 'traerComet', fecha: mes.traidoDeComet,
+        texto: hayComet() ? `${ticketsDeComet().total} tickets resueltos en los últimos 30 días. Se suman a los del resto del mes.` : '',
+        textoFaltante: 'No se encontró Comet: la carpeta orbitcx-comet tiene que estar al lado de esta.'
+      })}
+      ${tarjetaFuente({
+        nombre: 'Mission Control', nombreIcono: 'llamadas', color: 'var(--ox-mission)', disponible: hayMissionControl(), idBoton: 'traerMission', fecha: mes.traidoDeMission,
+        texto: '% de atención y TMO del mes, del ranking de Llamadas.',
+        textoFaltante: 'No se encontró Mission Control: la carpeta orbitcx-mission-control tiene que estar al lado de esta.'
+      })}
     </div>
 
-    <div class="ox-grid" style="--min:340px">
-      <form class="ox-card" id="formCalidad">
-        <div class="ox-card-head"><h3>Nueva evaluación de calidad</h3><span class="cs-total-chico" id="totalCalidad">100</span></div>
+    <div class="ox-grid" style="--min: 340px">
+      <form class="ox-card is-solid" id="formCalidad">
+        <div class="ox-card-head"><h3>Nueva evaluación de calidad</h3><span class="cs-total-chico"><span id="totalCalidad">100</span> puntos</span></div>
         <div class="ox-field"><label for="calAgente">Agente</label><select id="calAgente">${opcionesAgente}</select></div>
         <div class="cs-criterios">
           ${CONSTELLATION.criteriosCalidad.map((criterio, i) => `
@@ -365,41 +382,42 @@ function paginaCarga() {
         <button class="ox-btn ox-btn-primary" type="submit">Guardar evaluación</button>
       </form>
 
-      <section class="ox-card">
+      <section class="ox-card is-solid">
         <div class="ox-card-head"><h3>Evaluaciones del mes</h3></div>
-        <div class="ox-table-wrap"><table class="ox-table">
+        <table class="cs-tramos cs-evaluaciones">
           <thead><tr><th>Agente</th><th>Evaluaciones</th><th>Promedio</th></tr></thead>
           <tbody>${CONSTELLATION.agentes.map(a => {
             const notas = mes.agentes[a.id].calidad;
-            return `<tr><td><b>${esc(a.nombre)}</b></td>
-              <td>${notas.map(n => `<span class="ox-chip">${n}</span>`).join(' ') || '—'}</td>
-              <td class="ox-mono">${notas.length ? formatoNumero(promedioDe(notas)) : '—'}</td></tr>`;
+            return `<tr><td>${esc(a.nombre)}</td>
+              <td>${notas.map(n => `<span class="ox-chip">${n}</span>`).join(' ') || '–'}</td>
+              <td>${notas.length ? formatoNumero(promedioDe(notas)) : '–'}</td></tr>`;
           }).join('')}</tbody>
-        </table></div>
+        </table>
       </section>
     </div>
 
-    <form class="ox-card" id="formVentas">
-      <div class="ox-card-head"><h3>Ventas y retenciones</h3><button class="ox-btn ox-btn-primary" type="submit">Guardar</button></div>
-      <div class="ox-table-wrap"><table class="ox-table">
+    <form class="ox-card is-solid" id="formVentas">
+      <div class="ox-card-head"><h3>Ventas y retenciones</h3><button class="ox-btn ox-btn-primary is-small" type="submit">Guardar</button></div>
+      <div class="cs-tabla-ventas"><table class="cs-tramos">
         <thead><tr><th>Agente</th><th>Ventas cerradas</th><th>Bajas retenidas</th><th>Gestionó toda su lista</th></tr></thead>
         <tbody>${CONSTELLATION.agentes.map(a => {
           const datos = mes.agentes[a.id];
-          return `<tr data-agente="${esc(a.id)}"><td><b>${esc(a.nombre)}</b></td>
-            <td><input class="ox-input cs-numero" type="number" min="0" data-campo="ventas" value="${datos.ventas}"></td>
-            <td><input class="ox-input cs-numero" type="number" min="0" data-campo="retenciones" value="${datos.retenciones}"></td>
-            <td><input type="checkbox" data-campo="listaCompleta" ${datos.listaCompleta ? 'checked' : ''}></td></tr>`;
+          return `<tr data-agente="${esc(a.id)}"><td>${esc(a.nombre)}</td>
+            <td><input class="ox-input cs-numero" type="number" min="0" data-campo="ventas" value="${datos.ventas}" aria-label="Ventas de ${esc(a.nombre)}"></td>
+            <td><input class="ox-input cs-numero" type="number" min="0" data-campo="retenciones" value="${datos.retenciones}" aria-label="Retenciones de ${esc(a.nombre)}"></td>
+            <td><input class="cs-check" type="checkbox" data-campo="listaCompleta" ${datos.listaCompleta ? 'checked' : ''} aria-label="${esc(a.nombre)} gestionó toda su lista"></td></tr>`;
         }).join('')}</tbody>
       </table></div>
     </form>
 
-    <div class="ox-row" style="justify-content:flex-end">
-      <button class="ox-btn ox-btn-ghost" type="button" id="restaurar">Restaurar datos de ejemplo</button>
+    <div class="ox-row" style="justify-content: flex-end">
+      <button class="ox-btn ox-btn-ghost is-small" type="button" id="restaurar">${icono('recargar')}Restaurar datos de ejemplo</button>
     </div>`;
 }
 
 function avisoCarga(mensaje) {
-  document.getElementById('avisoCarga').innerHTML = `<div class="cs-aviso">✓ ${esc(mensaje)} <a href="index.html">Ver el ranking →</a></div>`;
+  document.getElementById('avisoCarga').innerHTML = `
+    <div class="ox-item cs-aviso" style="--c: var(--ox-ok)">${icono('check')}<span>${esc(mensaje)}</span><a href="index.html">Ver el ranking</a></div>`;
 }
 
 function activarCarga() {
@@ -468,7 +486,7 @@ function iniciar() {
   if (render.activar) render.activar();
 
   document.getElementById('pie').textContent =
-    `Constellation v${CONSTELLATION.version} · ${CONSTELLATION.empresa} es una empresa ficticia: todos los datos son de ejemplo y se guardan solo en este navegador.`;
+    `Constellation v${CONSTELLATION.version}. ${CONSTELLATION.empresa} es una empresa ficticia: todos los datos son de ejemplo y se guardan solo en este navegador. Imagen de fondo generada con IA.`;
 }
 
 iniciar();

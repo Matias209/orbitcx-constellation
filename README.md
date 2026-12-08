@@ -1,9 +1,9 @@
-# ⭐ Constellation — Puntaje y evaluación de agentes
+# Constellation: puntaje y evaluación de agentes
 
 > Parte de **OrbitCX**, una suite de herramientas para Customer Experience.
 > Constellation es el planeta de la *mejora*: cada agente es una estrella y su brillo sale de sus resultados del mes.
 
-**[Ver demo en vivo →](https://matias209.github.io/orbitcx-constellation/)**
+**[Ver la demo en vivo](https://matias209.github.io/orbitcx-constellation/)**
 
 ---
 
@@ -25,7 +25,7 @@ Un puntaje sobre 100, con reglas a la vista de todos, que combina cinco componen
 
 | Página | Qué hace |
 |---|---|
-| **Ranking** | Podio, tabla con los cinco componentes en barras de bloques, nivel y semáforo. **Copiar mensaje para el equipo** lo deja listo para WhatsApp |
+| **Ranking** | Podio, tabla con los cinco componentes en barras, nivel y semáforo. **Copiar mensaje para el equipo** lo deja listo para WhatsApp |
 | **Ficha del agente** | Su constelación, de dónde sale cada punto, su evolución por semana y las alertas |
 | **Reglas** | Todas las tablas de puntaje, armadas a partir de la configuración |
 | **Cargar datos** | Evaluaciones de calidad, ventas y retenciones, más **Traer de Comet** y **Traer de Mission Control** |
@@ -34,7 +34,7 @@ Un puntaje sobre 100, con reglas a la vista de todos, que combina cinco componen
 
 - **Niveles:** de *Polvo estelar* (menos de 65) a *Supernova* (90 o más) y *Big Bang* (100).
 - **Constelación de cada agente:** cinco estrellas unidas, una por componente. Cuanto más puntaje tiene en un componente, más grande y brillante es su estrella. Se dibuja en SVG a partir del puntaje.
-- **Un TMO muy bajo** (menos de 1:30) se marca con ⚠️, pero no resta puntos. Puede indicar que se está despachando rápido al cliente.
+- **Un TMO muy bajo** (menos de 1:30) se marca con un ícono de alerta, pero no resta puntos. Puede indicar que se está despachando rápido al cliente.
 
 > Basado en un sistema de puntaje real que construí para un equipo de contact center. Esta versión usa una empresa ficticia, **Big Tower** (telecomunicaciones), y todos los datos son de ejemplo.
 
@@ -54,7 +54,7 @@ Constellation carga los scripts de **Comet** (tickets y reglas de SLA) y los dat
 - **SVG** generado por código para las constelaciones
 - **localStorage** para los datos del mes (con un botón para restaurar los ejemplos)
 - **GitHub Pages** para publicarlo
-- **[OrbitCX UI](https://github.com/matias209/orbitcx-ui)**, el sistema de diseño compartido de la suite
+- **[OrbitCX UI](https://github.com/matias209/orbitcx-ui)**, el sistema de diseño compartido de la suite (versión `v2`)
 
 ## Cómo está organizado el código
 
@@ -86,13 +86,15 @@ Y se abre `http://localhost:8000/orbitcx-constellation/`.
 
 ## La suite OrbitCX
 
-| Planeta | Qué hace |
-|---|---|
-| 🟣 **Nebula** | Base de conocimiento |
-| 🟠 **Comet** | Helpdesk de tickets con prioridad y SLA |
-| 🔵 **Mission Control** | Panel de supervisión |
-| 🟡 **Constellation** | Puntaje y evaluación de agentes (este repo) |
+| Módulo | Qué hace | Links |
+|---|---|---|
+| **Nebula** | Base de conocimiento | [Demo](https://matias209.github.io/orbitcx-nebula/) · [Código](https://github.com/matias209/orbitcx-nebula) |
+| **Comet** | Helpdesk de tickets con prioridad y SLA | [Demo](https://matias209.github.io/orbitcx-comet/) · [Código](https://github.com/matias209/orbitcx-comet) |
+| **Mission Control** | Panel de supervisión del contact center | [Demo](https://matias209.github.io/orbitcx-mission-control/) · [Código](https://github.com/matias209/orbitcx-mission-control) |
+| **Constellation** | Puntaje y evaluación de agentes (este repo) | [Demo](https://matias209.github.io/orbitcx-constellation/) · [Código](https://github.com/matias209/orbitcx-constellation) |
+
+La portada de la suite, con cómo se conectan los módulos, está en **[matias209.github.io/orbitcx-ui](https://matias209.github.io/orbitcx-ui/)**.
 
 ---
 
-Hecho por **Matías Samuel Díaz** · [Portfolio](https://matias209.github.io/portfolio/) · [LinkedIn](https://linkedin.com/in/matias-díaz-sánchez)
+Hecho por **Matías Samuel Díaz**. [Portfolio](https://matias209.github.io/portfolio/) | [LinkedIn](https://linkedin.com/in/matias-díaz-sánchez)
