@@ -77,7 +77,7 @@ function constelacion(puntaje, { etiquetas = false, clase = '' } = {}) {
         <title>${esc(componente.nombre)}: ${puntos} de ${componente.max}</title>
         <circle cx="${x}" cy="${y}" r="${(radio * 3.2).toFixed(1)}" fill="currentColor" opacity="${(0.04 + brillo * 0.12).toFixed(2)}"/>
         <circle cx="${x}" cy="${y}" r="${radio.toFixed(1)}" fill="currentColor" opacity="${(0.45 + brillo * 0.55).toFixed(2)}"/>
-        <circle cx="${x}" cy="${y}" r="${(radio * 0.4).toFixed(1)}" fill="#fff" opacity="${(0.3 + brillo * 0.6).toFixed(2)}"/>
+        <circle cx="${x}" cy="${y}" r="${(radio * 0.4).toFixed(1)}" fill="var(--ox-white)" opacity="${(0.3 + brillo * 0.6).toFixed(2)}"/>
         ${etiquetas ? `<text x="${x}" y="${(y + radio + 13).toFixed(1)}" text-anchor="middle">${esc(componente.nombre)}</text>` : ''}
       </g>`;
   }).join('');
